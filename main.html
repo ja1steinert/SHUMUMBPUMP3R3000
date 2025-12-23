@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHUMUMBPUMP3R3000</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+    <style>
+        .sortable-ghost { opacity: 0.4; background-color: #2d3748; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
+                SUPER HYPER ULTRA MEGA SUPREME MASTER BLASTER POWER ULTIMATE MP3 RENOMATRON 3000
+            </h1>
+            <p class="text-gray-400 mt-2">Get your shit done faster, twin.</p>
+        </header>
+
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mb-10">
+            <button id="btnOpen" class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 px-8 py-3 rounded-full font-bold transition-all transform hover:scale-105 shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1H8a3 3 0 00-3 3v1.5a1.5 1.5 0 01-3 0V6z" clip-rule="evenodd" />
+                    <path d="M6 12a2 2 0 012-2h8a2 2 0 012 2v2a2 2 0 01-2 2H8a2 2 0 01-2-2v-2z" />
+                </svg>
+                Select Folder
+            </button>
+            <button id="btnSave" disabled class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed px-8 py-3 rounded-full font-bold transition-all shadow-lg">
+                Apply Changes
+            </button>
+        </div>
+
+        <div class="bg-gray-800 rounded-2xl shadow-2xl border border-gray-700 overflow-hidden">
+            <div class="hidden md:grid grid-cols-12 gap-4 p-4 bg-gray-700/50 text-xs font-bold uppercase tracking-wider text-gray-400">
+                <div class="col-span-1 text-center">Pos</div>
+                <div class="col-span-1">Cover</div>
+                <div class="col-span-4">Original File</div>
+                <div class="col-span-1 text-center">➔</div>
+                <div class="col-span-5">Renamed File</div>
+            </div>
+            
+            <ul id="musicList" class="divide-y divide-gray-700 min-h-[100px]">
+                <li class="p-10 text-center text-gray-500 italic">Select a folder.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let fileEntries = [];
+        const musicList = document.getElementById('musicList');
+        const btnSave = document.getElementById('btnSave');
+
+        // Read metadata
+        async function getMP3Tags(file) {
+            return new Promise((resolve) => {
+                window.jsmediatags.read(file, {
+                    onSuccess: (tag) => resolve(tag.tags),
+                    onError: () => resolve(null)
+                });
+            });
+        }
+
+        // Open folder
+        document.getElementById('btnOpen').addEventListener('click', async () => {
+            try {
+                const dirHandle = await window.showDirectoryPicker();
+                fileEntries = [];
+                musicList.innerHTML = '<div class="p-10 text-center text-blue-400 animate-pulse font-bold">Lendo metadados das músicas...</div>';
+
+                for await (const entry of dirHandle.values()) {
+                    if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.mp3')) {
+                        const file = await entry.getFile();
+                        const tags = await getMP3Tags(file);
+                        
+                        let coverUrl = 'https://via.placeholder.com/40?text=MP3';
+                        if (tags?.picture) {
+                            const { data, format } = tags.picture;
+                            let base64String = "";
+                            for (let i = 0; i < data.length; i++) {
+                                base64String += String.fromCharCode(data[i]);
+                            }
+                            coverUrl = `data:${format};base64,${btoa(base64String)}`;
+                        }
+
+                        fileEntries.push({
+                            handle: entry,
+                            originalName: entry.name,
+                            title: tags?.title || entry.name.replace(/\.[^/.]+$/, ""),
+                            cover: coverUrl
+                        });
+                    }
+                }
+                renderList();
+                btnSave.disabled = fileEntries.length === 0;
+            } catch (err) {
+                console.error("Error opening folder:", err);
+                musicList.innerHTML = '<li class="p-10 text-center text-red-400">Acess denied or error while reading folder.</li>';
+            }
+        });
+
+        function renderList() {
+            musicList.innerHTML = '';
+            fileEntries.forEach((file, index) => {
+                const num = (index + 1).toString().padStart(2, '0');
+                const newName = `${num} ${file.title}.mp3`;
+                
+                const li = document.createElement('li');
+                li.className = "grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center hover:bg-gray-750 transition cursor-grab active:cursor-grabbing";
+                li.innerHTML = `
+                    <div class="hidden md:block col-span-1 text-blue-400 font-mono font-bold text-center">${num}</div>
+                    <div class="col-span-1 flex justify-center">
+                        <img src="${file.cover}" class="w-10 h-10 rounded shadow-md object-cover">
+                    </div>
+                    <div class="col-span-4 text-sm truncate text-gray-500">${file.originalName}</div>
+                    <div class="hidden md:block col-span-1 text-center text-gray-600">➔</div>
+                    <div class="col-span-5 text-sm font-semibold text-emerald-400 truncate">${newName}</div>
+                `;
+                musicList.appendChild(li);
+            });
+        }
+
+        new Sortable(musicList, {
+            animation: 200,
+            onEnd: (evt) => {
+                const item = fileEntries.splice(evt.oldIndex, 1)[0];
+                fileEntries.splice(evt.newIndex, 0, item);
+                renderList();
+            }
+        });
+
+        // Save button
+        document.getElementById('btnSave').addEventListener('click', async () => {
+            const confirmation = confirm(`Rename ${fileEntries.length} files permanently?`);
+            if (!confirmation) return;
+
+            for (let i = 0; i < fileEntries.length; i++) {
+                const num = (i + 1).toString().padStart(2, '0');
+                const newName = `${num} ${fileEntries[i].title}.mp3`;
+                try {
+                    await fileEntries[i].handle.move(newName);
+                } catch (e) {
+                    console.error("Error while renaming:", e);
+                }
+            }
+            alert("Sucess!");
+            location.reload(); // Reloads and cleans the list
+        });
+    </script>
+</body>
+</html>
